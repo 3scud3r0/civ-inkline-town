@@ -3,6 +3,7 @@ import { transport } from "../../rules/config.ts"
 import { wantsBurgherGoods, wantsCitizenGoods } from "../../rules/households.ts"
 import { appealAt } from "../../world/appeal.ts"
 import { preferDelivery } from "../../rules/transport.ts"
+import { preferProgram } from "../../../genesis/evolution.mjs"
 import { goodIds, provisions, type GoodId } from "../../content/index.ts"
 import { doors, nearest, pathTo, reach, key, type Reach } from "../../world/grid.ts"
 import type { Point } from "../../world/iso.ts"
@@ -171,7 +172,10 @@ export const Dispatch = Game.System(
           if (count <= 0) continue
           const found = nearest(roads, w.doors)
           // Sites come first, then the lowest shelf fill; distance breaks ties.
-          if (found && preferDelivery({ site: w.site, distance: found.distance, fill: w.fill?.() ?? 0 }, best)) best = { id: w.id, ...found, count, site: w.site, fill: w.fill?.() ?? 0 }
+          if (found) {
+            const candidate = { id: w.id, ...found, count, site: w.site, fill: w.fill?.() ?? 0 }
+            if (rules.deliveryProgram ? preferProgram(rules.deliveryProgram, candidate, best) : preferDelivery(candidate, best)) best = candidate
+          }
         }
         // Food that spoils goes to a granary if there is one in reach, before the nearest storage; a
         // storage that does not keep food sends it on to a granary that does.
