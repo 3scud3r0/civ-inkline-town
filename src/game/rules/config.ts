@@ -1,5 +1,6 @@
 /** Immutable inputs shared by the game and offline analysis. No tuning values live in the analyzer. */
 import * as content from "../content/index.ts"
+import { validateProgram, type Program } from "../../genesis/evolution.mjs"
 
 /** Formerly private execution constants, moved here without changing their values. */
 export const transport = {
@@ -21,7 +22,7 @@ const inputs = () => ({
 })
 
 type NumericData<T> = T extends number ? number : T extends object ? { readonly [K in keyof T]: NumericData<T[K]> } : T
-export type Rules = Omit<NumericData<ReturnType<typeof inputs>>, "kinds"> & { readonly kinds: typeof content.kinds }
+export type Rules = Omit<NumericData<ReturnType<typeof inputs>>, "kinds"> & { readonly kinds: typeof content.kinds; readonly deliveryProgram?: Program }
 export interface RulePatch { readonly path: string; readonly value: number }
 
 const freeze = <T>(value: T): T => {
@@ -59,6 +60,10 @@ export const resolveRules = (patches: ReadonlyArray<RulePatch> = []): Rules => {
   }
   return freeze(rules)
 }
+
+/** A validated invention is an opt-in, per-runtime rule; never changes shipped rules. */
+export const withDeliveryProgram = (rules: Rules, program: Program): Rules =>
+  Object.freeze({ ...rules, deliveryProgram: validateProgram(program) })
 
 export const shippedRules = resolveRules()
 export const ruleTicks = (seconds: number, rules: Rules = shippedRules) => Math.round(seconds / rules.stepSeconds)
